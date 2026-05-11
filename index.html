@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookstore API Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0e14;
+      --surface: #13171f;
+      --surface2: #1c2230;
+      --border: #2a3146;
+      --accent: #4fffb0;
+      --accent-dim: rgba(79,255,176,0.12);
+      --accent-border: rgba(79,255,176,0.35);
+      --text: #e8ecf5;
+      --muted: #6b7590;
+      --get: #4fc3ff;
+      --get-bg: rgba(79,195,255,0.1);
+      --post: #4fffb0;
+      --post-bg: rgba(79,255,176,0.1);
+      --put: #ffcc4f;
+      --put-bg: rgba(255,204,79,0.1);
+      --delete: #ff6b6b;
+      --delete-bg: rgba(255,107,107,0.1);
+      --success: #4fffb0;
+      --error: #ff6b6b;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-display: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      max-width: 860px;
+      margin: 0 auto 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    header p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 640px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: sticky;
+      top: 1rem;
+    }
+
+    .sidebar-title {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .route-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text);
+    }
+
+    .route-btn:last-child { border-bottom: none; }
+    .route-btn:hover { background: var(--surface2); }
+    .route-btn.active { background: var(--accent-dim); border-left: 3px solid var(--accent); }
+
+    .method-tag {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      min-width: 46px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .tag-get { color: var(--get); background: var(--get-bg); }
+    .tag-post { color: var(--post); background: var(--post-bg); }
+    .tag-put { color: var(--put); background: var(--put-bg); }
+    .tag-delete { color: var(--delete); background: var(--delete-bg); }
+
+    /* Main panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header .method-tag { font-size: 0.75rem; padding: 3px 10px; }
+
+    #current-route {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .card-body { padding: 1.25rem; }
+
+    label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.6rem 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 3px rgba(79,255,176,0.07);
+    }
+
+    .input-row { margin-bottom: 1rem; }
+    .hidden { display: none !important; }
+
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.4rem;
+      background: var(--accent);
+      color: #0b0e14;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .send-btn:hover { opacity: 0.88; }
+    .send-btn:active { transform: scale(0.97); }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* Response */
+    .response-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .response-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    #status-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: var(--surface2);
+      color: var(--muted);
+    }
+
+    #status-badge.ok { background: rgba(79,255,176,0.12); color: var(--success); }
+    #status-badge.err { background: rgba(255,107,107,0.12); color: var(--error); }
+
+    pre {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      padding: 1.25rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .store-pre {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.6;
+      padding: 1rem 1.25rem;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
+
+    /* JSON syntax */
+    .json-key { color: #7ec8ff; }
+    .json-str { color: #4fffb0; }
+    .json-num { color: #ffcc4f; }
+    .json-bool { color: #ff9f6b; }
+    .json-null { color: #ff6b6b; }
+
+    footer {
+      max-width: 860px;
+      margin: 2rem auto 0;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Bookstore <span>API</span> Explorer</h1>
+    <p style="margin-top:6px;">Interactive sandbox · localhost:3000</p>
+  </div>
+  <div style="text-align:right;">
+    <p style="font-size:0.7rem;color:var(--muted);">built with Express.js</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <aside class="sidebar" role="navigation" aria-label="API routes">
+    <div class="sidebar-title">Routes</div>
+    <button class="route-btn active" onclick="setRoute(this,'GET','/')" data-method="GET" data-path="/">
+      <span class="method-tag tag-get">GET</span> /
+    </button>
+    <button class="route-btn" onclick="setRoute(this,'GET','/get')" data-method="GET" data-path="/get">
+      <span class="method-tag tag-get">GET</span> /get
+    </button>
+    <button class="route-btn" onclick="setRoute(this,'GET','/get/:id')" data-method="GET" data-path="/get/:id">
+      <span class="method-tag tag-get">GET</span> /get/:id
+    </button>
+    <button class="route-btn" onclick="setRoute(this,'POST','/add')" data-method="POST" data-path="/add">
+      <span class="method-tag tag-post">POST</span> /add
+    </button>
+    <button class="route-btn" onclick="setRoute(this,'PUT','/update/:id')" data-method="PUT" data-path="/update/:id">
+      <span class="method-tag tag-put">PUT</span> /update/:id
+    </button>
+    <button class="route-btn" onclick="setRoute(this,'DELETE','/delete/:id')" data-method="DELETE" data-path="/delete/:id">
+      <span class="method-tag tag-delete">DEL</span> /delete/:id
+    </button>
+  </aside>
+
+  <main class="panel">
+
+    <div class="stats-row" role="region" aria-label="API statistics">
+      <div class="stat-card">
+        <div class="stat-label">Books</div>
+        <div class="stat-value" id="stat-count" style="color:var(--accent)">2</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Requests</div>
+        <div class="stat-value" id="stat-requests" style="color:var(--get)">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Last status</div>
+        <div class="stat-value" id="stat-status" style="color:var(--muted)">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="method-tag tag-get" id="method-display">GET</span>
+        <span id="current-route">/</span>
+      </div>
+      <div class="card-body">
+        <div id="id-row" class="input-row hidden">
+          <label for="id-input">Book ID</label>
+          <input type="text" id="id-input" placeholder="e.g. 1" style="max-width:180px" />
+        </div>
+        <div id="body-row" class="input-row hidden">
+          <label for="body-input">Request body</label>
+          <textarea id="body-input" rows="3">{ "title": "New Title Here" }</textarea>
+        </div>
+        <button class="send-btn" onclick="runRequest()">
+          Send request →
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="response-header">
+        <span class="response-title">Response</span>
+        <span id="status-badge">—</span>
+      </div>
+      <pre id="response-out" aria-live="polite">// Select a route and send a request</pre>
+    </div>
+
+    <div class="card">
+      <div class="response-header">
+        <span class="response-title">Store state</span>
+        <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted)">in-memory</span>
+      </div>
+      <pre class="store-pre" id="store-out" aria-live="polite"></pre>
+    </div>
+
+  </main>
+</div>
+
+<footer>Bookstore API Explorer — simulated in-browser · no server required</footer>
+
+<script>
+  let books = [{ id: "1", title: "Book 1" }, { id: "2", title: "Book 2" }];
+  let currentMethod = "GET";
+  let currentRoute = "/";
+  let requestCount = 0;
+
+  const methodClass = { GET: "tag-get", POST: "tag-post", PUT: "tag-put", DELETE: "tag-delete" };
+
+  function syntaxHighlight(json) {
+    if (typeof json !== "string") json = JSON.stringify(json, null, 2);
+    return json.replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(true|false|null)\b|-?\d+\.?\d*)/g, match => {
+      if (/^"/.test(match)) {
+        if (/:$/.test(match)) return `<span class="json-key">${match}</span>`;
+        return `<span class="json-str">${match}</span>`;
+      }
+      if (/true|false/.test(match)) return `<span class="json-bool">${match}</span>`;
+      if (/null/.test(match)) return `<span class="json-null">${match}</span>`;
+      return `<span class="json-num">${match}</span>`;
+    });
+  }
+
+  function updateStore() {
+    document.getElementById("store-out").innerHTML = syntaxHighlight(JSON.stringify(books, null, 2));
+    document.getElementById("stat-count").textContent = books.length;
+  }
+  updateStore();
+
+  function setRoute(btn, method, path) {
+    document.querySelectorAll(".route-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentMethod = method;
+    currentRoute = path;
+
+    const display = document.getElementById("method-display");
+    display.textContent = method === "DELETE" ? "DEL" : method;
+    display.className = "method-tag " + methodClass[method];
+    document.getElementById("current-route").textContent = path;
+
+    document.getElementById("id-row").classList.toggle("hidden", !path.includes(":id"));
+    document.getElementById("body-row").classList.toggle("hidden", method !== "PUT");
+  }
+
+  function randId() { return Math.floor(Math.random() * 900 + 100).toString(); }
+
+  function runRequest() {
+    const idVal = document.getElementById("id-input").value.trim();
+    let result, status;
+
+    try {
+      if (currentRoute === "/" && currentMethod === "GET") {
+        result = { message: "Welcome to our bookstore api" }; status = 200;
+      } else if (currentRoute === "/get" && currentMethod === "GET") {
+        result = books; status = 200;
+      } else if (currentRoute === "/get/:id" && currentMethod === "GET") {
+        const book = books.find(b => b.id === idVal);
+        if (book) { result = book; status = 200; }
+        else { result = { message: "Book not found! Please try with a different Book ID" }; status = 404; }
+      } else if (currentRoute === "/add" && currentMethod === "POST") {
+        const id = randId();
+        const newBook = { id, title: `Book ${id}` };
+        books.push(newBook);
+        result = { data: newBook, message: "New book is added successfully" }; status = 200;
+      } else if (currentRoute === "/update/:id" && currentMethod === "PUT") {
+        const body = JSON.parse(document.getElementById("body-input").value);
+        const book = books.find(b => b.id === idVal);
+        if (book) {
+          book.title = body.title || book.title;
+          result = { message: `Book with ID ${idVal} updated successfully`, data: book }; status = 200;
+        } else { result = { message: "Book not found" }; status = 404; }
+      } else if (currentRoute === "/delete/:id" && currentMethod === "DELETE") {
+        const idx = books.findIndex(b => b.id === idVal);
+        if (idx !== -1) {
+          const deleted = books.splice(idx, 1);
+          result = { message: "Book deleted successfully", data: deleted[0] }; status = 200;
+        } else { result = { message: "Book not found" }; status = 404; }
+      }
+    } catch (e) {
+      result = { error: "Invalid JSON: " + e.message }; status = 400;
+    }
+
+    requestCount++;
+    document.getElementById("stat-requests").textContent = requestCount;
+
+    const statusEl = document.getElementById("stat-status");
+    statusEl.textContent = status;
+    statusEl.style.color = status === 200 ? "var(--success)" : "var(--error)";
+
+    const badge = document.getElementById("status-badge");
+    badge.textContent = status === 200 ? "200 OK" : status === 404 ? "404 Not Found" : status + " Error";
+    badge.className = status === 200 ? "ok" : "err";
+
+    document.getElementById("response-out").innerHTML = syntaxHighlight(JSON.stringify(result, null, 2));
+    updateStore();
+  }
+</script>
+</body>
+</html>
